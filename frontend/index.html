@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Namma Beedhi — Bengaluru Civic Hazard & Verification Portal</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">NB</div>
+        <div>
+          <div class="brand-title" data-i18n="brand_title">Namma Beedhi</div>
+          <div class="brand-sub" data-i18n="brand_sub">Bengaluru Street Hazard &amp; Verification Portal</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <span id="netStatusPill" class="net-pill" data-i18n="online">Online</span>
+        <button id="syncQueueBtn" class="pill-btn hidden" title="Sync queued offline reports">
+          ⏳ <span id="queueCountText">0 queued</span>
+        </button>
+
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button class="lang-btn" data-lang="en">English</button>
+          <button class="lang-btn" data-lang="kn">ಕನ್ನಡ</button>
+          <button class="lang-btn" data-lang="hi">हिन्दी</button>
+        </div>
+
+        <button id="globalReadBtn" class="pill-btn">
+          🔊 <span data-i18n="read_aloud">Read Aloud</span>
+        </button>
+
+        <button id="notifBtn" class="pill-btn hidden">
+          🔔 <span data-i18n="notifications">Alerts</span>
+          <span id="notifBadge" class="badge-count hidden">0</span>
+        </button>
+
+        <button id="authActionBtn" class="pill-btn">
+          👤 <span id="authBtnLabel" data-i18n="login_btn">Login / Register</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <h1 data-i18n="hero_title">My Area, My Problem — Reported, Tracked &amp; Verified</h1>
+        <p data-i18n="hero_sub">
+          Spot a pothole, broken streetlight, garbage pile, or blocked drain in Bengaluru? Snap a GPS-stamped photo.
+          AI filters false claims, Admin sets deadlines, Departments fix it, and Verifiers confirm completion.
+        </p>
+      </div>
+      <div class="track-box">
+        <label for="trackCodeInput" data-i18n="track_label">Track Any Complaint by Unique ID</label>
+        <div class="track-row">
+          <input id="trackCodeInput" type="text" data-i18n-placeholder="track_placeholder" placeholder="e.g. BLR-2026-000101" />
+          <button id="trackBtn" class="btn btn-amber" data-i18n="track_btn">Track ID</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <!-- 4-Level + Public Portal Navigation -->
+    <nav class="role-tabs" aria-label="Portal Levels">
+      <button class="role-tab active" data-tab="public">
+        <div class="rt-title"><span data-i18n="tab_public">City Feed &amp; Map</span><span>🗺️</span></div>
+        <div class="rt-sub" data-i18n="tab_public_sub">Live Bengaluru hazards &amp; ID lookup</div>
+      </button>
+      <button class="role-tab" data-tab="citizen">
+        <div class="rt-title"><span data-i18n="tab_citizen">Citizen Portal</span><span>📸</span></div>
+        <div class="rt-sub" data-i18n="tab_citizen_sub">Report hazard with AI + GPS</div>
+      </button>
+      <button class="role-tab" data-tab="admin">
+        <div class="rt-title"><span data-i18n="tab_admin">Admin Control</span><span>🛡️</span></div>
+        <div class="rt-sub" data-i18n="tab_admin_sub">Approve staff, assign &amp; set SLA</div>
+      </button>
+      <button class="role-tab" data-tab="department">
+        <div class="rt-title"><span data-i18n="tab_department">Departments</span><span>🚧</span></div>
+        <div class="rt-sub" data-i18n="tab_department_sub">Allied BBMP / BESCOM / BWSSB</div>
+      </button>
+      <button class="role-tab" data-tab="verifier">
+        <div class="rt-title"><span data-i18n="tab_verifier">Verifier Audit</span><span>✅</span></div>
+        <div class="rt-sub" data-i18n="tab_verifier_sub">Confirm work done or false claim</div>
+      </button>
+    </nav>
+
+    <!-- User Context Banner -->
+    <div id="sessionBanner" class="alert-banner alert-info hidden"></div>
+
+    <!-- Summary KPI Strip -->
+    <section class="grid-4" style="margin-bottom: 16px;">
+      <div class="stat-card">
+        <div class="stat-val" id="statVerified">0</div>
+        <div class="stat-lbl" data-i18n="stat_verified">AI-Verified Hazards</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statActive" style="color: var(--amber);">0</div>
+        <div class="stat-lbl" data-i18n="stat_in_progress">Active / In Progress</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statClosed" style="color: var(--green);">0</div>
+        <div class="stat-lbl" data-i18n="stat_closed">Verified &amp; Closed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statSuppressed" style="color: var(--red);">0</div>
+        <div class="stat-lbl" data-i18n="stat_suppressed">False Claims Blocked</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: PUBLIC CITY FEED & MAP -->
+    <section id="panel-public" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="map_heading">Bengaluru Offline Ward &amp; Hazard Pin Map</h2>
+            <span class="code-chip" id="aiModeChip">Offline AI Ready</span>
+          </div>
+          <div class="map-wrap">
+            <canvas id="bengaluruMapCanvas"></canvas>
+            <div class="map-legend">
+              <span><i class="dot" style="background:#dc2626"></i>Pending / Rework</span>
+              <span><i class="dot" style="background:#d97706"></i>Assigned</span>
+              <span><i class="dot" style="background:#7c3aed"></i>In Progress</span>
+              <span><i class="dot" style="background:#0284c7"></i>Pending Verifier</span>
+              <span><i class="dot" style="background:#15803d"></i>Verified Closed</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="filter_heading">Filter &amp; Search City Complaints</h2>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="publicSearchInput" data-i18n="search_lbl">Search ID / Ward / Officer</label>
+              <input id="publicSearchInput" type="text" placeholder="Indiranagar, BLR-2026..." />
+            </div>
+            <div class="form-group">
+              <label for="publicStatusFilter" data-i18n="status_filter_lbl">Status Filter</label>
+              <select id="publicStatusFilter">
+                <option value="">All Verified Hazards</option>
+                <option value="pending_admin">Pending Admin</option>
+                <option value="assigned">Assigned</option>
+                <option value="in_progress">In Progress</option>
+                <option value="pending_verification">Pending Verification</option>
+                <option value="rework_required">Rework Required</option>
+                <option value="verified_closed">Verified &amp; Closed</option>
+              </select>
+            </div>
+          </div>
+          <div id="wardBreakdown" class="meta-list" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <div id="publicComplaintsGrid" class="grid-3"></div>
+    </section>
+
+    <!-- TAB 2: CITIZEN PORTAL -->
+    <section id="panel-citizen" class="tab-panel hidden">
+      <div id="citizenAuthPrompt" class="card hidden"></div>
+      <div id="citizenWorkspace" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title" data-i18n="report_title">Report a Street Hazard (AI + Exact GPS)</h2>
+              <span class="code-chip" id="liveClockChip">IST</span>
+            </div>
+            <form id="reportForm">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label for="repCategory" data-i18n="cat_label">Hazard Type</label>
+                  <select id="repCategory" required>
+                    <option value="pothole">Pothole / Road Crater</option>
+                    <option value="streetlight">Broken / Non-Working Streetlight</option>
+                    <option value="garbage">Garbage Pile / Illegal Dumping</option>
+                    <option value="drainage">Blocked Drain / Waterlogging</option>
+                    <option value="footpath">Damaged Footpath / Open Slab</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="repWard" data-i18n="ward_label">Bengaluru Ward</label>
+                  <select id="repWard" required></select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="repTitle" data-i18n="title_label">Short Hazard Title</label>
+                <input id="repTitle" type="text" required placeholder="e.g. Deep pothole near 12th Main signal" />
+              </div>
+
+              <div class="form-group">
+                <label for="repDesc" data-i18n="desc_label">Describe the Street Problem</label>
+                <textarea id="repDesc" rows="3" required placeholder="Mention exact landmark, hazard severity, and traffic/safety impact..."></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="repStreet" data-i18n="street_label">Street / Landmark Address</label>
+                <input id="repStreet" type="text" required placeholder="e.g. 100 Feet Road, Indiranagar, Bengaluru" />
+              </div>
+
+              <div class="form-group">
+                <label data-i18n="gps_lbl">Precise GPS</label>
+                <div class="grid-3">
+                  <input id="repLat" type="number" step="0.000001" required placeholder="Latitude" />
+                  <input id="repLng" type="number" step="0.000001" required placeholder="Longitude" />
+                  <button type="button" id="captureGpsBtn" class="btn btn-secondary" data-i18n="gps_btn">📍 Capture Exact GPS</button>
+                </div>
+                <small id="gpsMetaInfo" style="color: var(--text-muted); display:block; margin-top:4px;"></small>
+              </div>
+
+              <div class="form-group">
+                <label for="repPhoto" data-i18n="photo_label">Upload or Capture Hazard Photo (Selfies/Memes Auto-Blocked)</label>
+                <input id="repPhoto" type="file" accept="image/*" capture="environment" required />
+                <img id="repPreviewImg" class="complaint-img hidden" style="margin-top:8px;" alt="Hazard Preview" />
+              </div>
+
+              <button type="submit" id="submitReportBtn" class="btn btn-primary" style="width:100%;" data-i18n="submit_btn">
+                🤖 Verify with AI &amp; Submit
+              </button>
+            </form>
+
+            <div id="aiVerdictBanner" class="hidden"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title" data-i18n="my_complaints_heading">My Submitted Complaints &amp; AI Audit</h2>
+              <button type="button" class="btn btn-secondary btn-sm" id="toggleSuppressedCitizenBtn">Show Suppressed</button>
+            </div>
+            <div id="citizenComplaintsList" style="display:flex; flex-direction:column; gap:12px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ADMIN PORTAL -->
+    <section id="panel-admin" class="tab-panel hidden">
+      <div id="adminAuthPrompt" class="card hidden"></div>
+      <div id="adminWorkspace" class="hidden">
+        <div id="adminAlertsStrip"></div>
+
+        <div class="grid-2">
+          <!-- Staff & Verifier Registration Approvals -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title" data-i18n="admin_approvals_heading">Pending Department Staff &amp; Verifier Approvals</h2>
+            </div>
+            <div id="adminRegistrationsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+
+          <!-- Department Staffing & Vacancy Monitor -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title" data-i18n="admin_staffing_heading">Allied Department Staffing &amp; Vacancy Monitor</h2>
+            </div>
+            <div id="adminDeptSummary" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+        </div>
+
+        <!-- One-Shot AI Prototype Trainer -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="admin_oneshot_heading">AI One-Shot Prototype Trainer (Teach New Hazard Pattern with 1 Image)</h2>
+            <span class="code-chip" id="protoCountChip">0 prototypes</span>
+          </div>
+          <form id="oneShotForm" class="grid-4" style="align-items:end;">
+            <div class="form-group" style="margin:0;">
+              <label for="protoLabel">Hazard Label</label>
+              <select id="protoLabel">
+                <option value="pothole">Pothole</option>
+                <option value="streetlight">Broken Streetlight</option>
+                <option value="garbage">Garbage Pile</option>
+                <option value="drainage">Drainage / Waterlogging</option>
+                <option value="footpath">Damaged Footpath</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="protoDesc">Sample Note</label>
+              <input id="protoDesc" type="text" placeholder="e.g. Bengaluru outer ring road crater" required />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="protoPhoto">1 Reference Image</label>
+              <input id="protoPhoto" type="file" accept="image/*" required />
+            </div>
+            <button type="submit" class="btn btn-primary">➕ Add One-Shot Sample</button>
+          </form>
+        </div>
+
+        <!-- Admin Complaint Queue & Suppressed Audit -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="admin_queue_heading">Admin Complaint Inspection &amp; Officer Assignment</h2>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-secondary btn-sm" id="adminViewVerifiedBtn">AI-Verified Queue</button>
+              <button class="btn btn-secondary btn-sm" id="adminViewSuppressedBtn">Suppressed False Claims</button>
+            </div>
+          </div>
+          <div id="adminComplaintsGrid" class="grid-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DEPARTMENT AGGREGATE PORTAL -->
+    <section id="panel-department" class="tab-panel hidden">
+      <div id="deptAuthPrompt" class="card hidden"></div>
+      <div id="deptWorkspace" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="dept_roster_heading">Aggregate Allied Departments &amp; Staff Directory</h2>
+            <select id="deptFilterSelect" style="width:auto; min-width:220px;">
+              <option value="">All Allied Departments</option>
+            </select>
+          </div>
+          <div id="deptRosterGrid" class="grid-3"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="dept_queue_heading">Department Work Queue (With Admin-Set SLA Deadlines)</h2>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-secondary btn-sm" id="deptAllTasksBtn">All Dept Tasks</button>
+              <button class="btn btn-primary btn-sm" id="deptMyTasksBtn">Assigned To Me</button>
+            </div>
+          </div>
+          <div id="deptComplaintsGrid" class="grid-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: VERIFIER PORTAL -->
+    <section id="panel-verifier" class="tab-panel hidden">
+      <div id="verifierAuthPrompt" class="card hidden"></div>
+      <div id="verifierWorkspace" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="verifier_queue_heading">Independent Field Verification Queue (Before vs. After Audit)</h2>
+          </div>
+          <div id="verifierComplaintsGrid" class="grid-2"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- AUTH MODAL (4-Role Login + Registration) -->
+  <div id="authModal" class="modal-backdrop">
+    <div class="modal" style="max-width: 560px;">
+      <div class="card-header">
+        <h2 class="card-title" id="authModalTitle">Portal Login / Registration</h2>
+        <button class="btn btn-secondary btn-sm" id="closeAuthModalBtn">✕</button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <button id="modeLoginBtn" class="btn btn-primary" style="flex:1;">Sign In</button>
+        <button id="modeRegisterBtn" class="btn btn-secondary" style="flex:1;">Register New Account</button>
+      </div>
+
+      <form id="authForm">
+        <div class="form-group">
+          <label for="authRole">Login Level (4-Tier Access)</label>
+          <select id="authRole">
+            <option value="citizen">1. Citizen (Unlimited Signups)</option>
+            <option value="admin">2. Admin (Limited Nodal Control)</option>
+            <option value="department">3. Department Staff (Admin Approval Required)</option>
+            <option value="verifier">4. Verifier (Limited, Admin Approval Required)</option>
+          </select>
+        </div>
+
+        <div id="registerExtraFields" class="hidden">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="authName">Full Name</label>
+              <input id="authName" type="text" placeholder="Full Name" />
+            </div>
+            <div class="form-group">
+              <label for="authPhone">Phone Number</label>
+              <input id="authPhone" type="tel" placeholder="+91-98..." />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="authWard">Bengaluru Ward</label>
+            <select id="authWard"></select>
+          </div>
+          <div id="staffExtraFields" class="hidden">
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="authDept">Allied Department</label>
+                <select id="authDept"></select>
+              </div>
+              <div class="form-group">
+                <label for="authEmpId">Employee / Badge ID</label>
+                <input id="authEmpId" type="text" placeholder="e.g. ENG-204 / VER-03" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="authDesig">Official Designation</label>
+              <input id="authDesig" type="text" placeholder="e.g. Assistant Engineer / Field Verifier" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="authEmail">Email Address</label>
+          <input id="authEmail" type="email" required placeholder="name@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" required placeholder="Minimum 6 characters" />
+        </div>
+
+        <div class="form-group hidden" id="adminSetupGroup">
+          <label for="authSetupCode">Admin Setup Code (shown in the server console)</label>
+          <input id="authSetupCode" type="text" autocomplete="off" placeholder="XXXXX-XXXXX" />
+        </div>
+
+        <button type="submit" id="authSubmitBtn" class="btn btn-primary" style="width:100%;">Sign In</button>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- COMPLAINT DETAIL & HISTORY MODAL -->
+  <div id="detailModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-header">
+        <h2 class="card-title" id="detailModalTitle">Complaint Details</h2>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-secondary btn-sm" id="detailReadBtn">🔊 Read Aloud</button>
+          <button class="btn btn-secondary btn-sm" id="closeDetailModalBtn">✕</button>
+        </div>
+      </div>
+      <div id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS MODAL -->
+  <div id="notifModal" class="modal-backdrop">
+    <div class="modal" style="max-width: 620px;">
+      <div class="card-header">
+        <h2 class="card-title">Live Notifications &amp; Status Alerts</h2>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-secondary btn-sm" id="markAllReadBtn">Mark All Read</button>
+          <button class="btn btn-secondary btn-sm" id="closeNotifModalBtn">✕</button>
+        </div>
+      </div>
+      <div id="notifModalBody" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Namma Beedhi — Bengaluru Civic Hazard Portal",
+  "short_name": "Namma Beedhi",
+  "description": "Report potholes, broken streetlights, garbage piles & drainage issues in Bengaluru with AI verification, GPS tracking, and verified closure.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f766e'/%3E%3Cpath d='M64 22c-18 0-32 14-32 32 0 23 32 54 32 54s32-31 32-54c0-18-14-32-32-32zm0 44a12 12 0 1 1 0-24 12 12 0 0 1 0 24z' fill='%23ffffff'/%3E%3C/svg%3E",
+      "sizes": "128x128",
+      "type": "image/svg+xml"
+    }
+  ]
+}
